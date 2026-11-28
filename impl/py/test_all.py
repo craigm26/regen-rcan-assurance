@@ -46,7 +46,7 @@ def call_raw(line):
 
 def good_env():
     return {
-        "envelope_version": "0.1", "machine": {"id": "m", "class": "c"}, "level": "A1",
+        "envelope_version": "0.1", "machine": {"id": "m", "class": "c"}, "level": "BE-1",
         "workspace": {"frame": "w", "keep_in": [[0, 0], [10, 0], [10, 10], [0, 10]]},
         "motion": {"max_speed_mps": 1, "max_turn_radps": 2},
         "stop": {"category": 1, "max_time_ms": 100, "max_distance_m": 0},
@@ -195,6 +195,21 @@ class Envelope(unittest.TestCase):
                                     ("/authority/required_for/3", "type"),
                                     ("/authority/required_for/4", "type"),
                                     ("/authority/resolver", "invalid_value")])
+
+    def test_v1_1_level_safe_state_and_recovery(self):
+        e = good_env(); e["level"] = "A2"
+        self.assertEqual(codes(e), [("/level", "invalid_value")])
+        e = good_env(); e["stop"]["safe_state"] = "crouch"
+        self.assertEqual(codes(e), [])
+        e["stop"]["safe_state"] = ""
+        self.assertEqual(codes(e), [("/stop/safe_state", "invalid_value")])
+        e = good_env(); e["recovery"] = {"on_reject": "hold", "estop_reset": "manual",
+                                         "repeated_stops": {"escalate_after_count": 3, "count_window_s": 60}}
+        self.assertEqual(codes(e), [])
+        e["recovery"] = {"on_reject": "auto", "estop_reset": "auto", "repeated_stops": {"count_window_s": 60}}
+        self.assertEqual(codes(e), [("/recovery/estop_reset", "invalid_value"),
+                                    ("/recovery/on_reject", "invalid_value"),
+                                    ("/recovery/repeated_stops", "invalid_value")])
 
 
 class Chain(unittest.TestCase):

@@ -17,7 +17,7 @@ const err = (op: string, input: any) => {
   return null;
 };
 const env = () => ({
-  envelope_version: "0.1", machine: { id: "m", class: "c" }, level: "A1",
+  envelope_version: "0.1", machine: { id: "m", class: "c" }, level: "BE-1",
   workspace: { frame: "w", keep_in: [[0, 0], [10, 0], [10, 10], [0, 10]], keep_out: [[[4, 4], [6, 4], [6, 6], [4, 6]]] },
   motion: { max_speed_mps: 1, max_turn_radps: 2 },
   stop: { category: 1, max_time_ms: 100, max_distance_m: 0 },
@@ -80,6 +80,11 @@ test("REQ-EV validation", () => {
   assert.deepEqual(t((e) => (e.proximity = [{ when: { human_within_m: 1 } }, { when: { human_within_m: 1 }, action: "stop", max_speed_mps: 0 }, { when: { human_within_m: 1 }, max_speed_mps: 0 }])),
     ["/proximity/0:invalid_value", "/proximity/1:invalid_value"]);
   assert.deepEqual(t((e) => (e.machine = { id: "", class: "c" })), ["/machine/id:invalid_value"]);
+  assert.deepEqual(t((e) => (e.level = "A2")), ["/level:invalid_value"]);
+  assert.deepEqual(t((e) => (e.stop.safe_state = "crouch")), []);
+  assert.deepEqual(t((e) => (e.stop.safe_state = "")), ["/stop/safe_state:invalid_value"]);
+  assert.deepEqual(t((e) => (e.recovery = { on_reject: "hold", estop_reset: "manual", repeated_stops: { escalate_after_count: 3, count_window_s: 60 } })), []);
+  assert.deepEqual(t((e) => (e.recovery = { on_reject: "auto", estop_reset: "auto", repeated_stops: { count_window_s: 60 } })), ["/recovery/on_reject:invalid_value", "/recovery/repeated_stops:invalid_value", "/recovery/estop_reset:invalid_value"]);
 });
 
 const mk = (n: number) => {

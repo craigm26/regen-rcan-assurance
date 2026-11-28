@@ -87,7 +87,7 @@ const dupes: Fn = (v, p, e) => {
 const envSpec = obj({
   envelope_version: [true, prim("string", (x) => /^0\.[0-9]+$/.test(x))],
   machine: [true, obj({ id: [true, nonEmpty], class: [true, nonEmpty], mass_kg: [false, pos] })],
-  level: [true, prim("string", (x) => ["A1", "A2", "A3"].includes(x))],
+  level: [true, prim("string", (x) => ["BE-1", "BE-2", "BE-3"].includes(x))],
   workspace: [true, obj({
     frame: [true, nonEmpty],
     keep_in: [true, polygon],
@@ -107,6 +107,18 @@ const envSpec = obj({
     category: [true, prim("integer", (x) => x === 0 || x === 1 || x === 2)],
     max_time_ms: [true, posInt],
     max_distance_m: [true, nonneg],
+    safe_state: [false, nonEmpty],
+  })],
+  recovery: [false, obj({
+    on_reject: [false, prim("string", (x) => x === "hold" || x === "slow_down")],
+    repeated_stops: [false, obj({
+      escalate_after_count: [false, posInt],
+      count_window_s: [false, pos],
+      escalate_after_s: [false, pos],
+    }, (v, p, e) => {
+      if (!has(v, "escalate_after_count") && !has(v, "escalate_after_s")) add(e, p, "invalid_value");
+    })],
+    estop_reset: [false, prim("string", (x) => x === "manual")],
   })],
   heartbeat: [true, obj({
     model_timeout_ms: [true, posInt],

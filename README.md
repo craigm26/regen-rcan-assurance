@@ -41,8 +41,11 @@ how the suite talks to them.
 | TypeScript (Node 22.18+, no dependencies) | `impl/ts` | r03 | `spec-v1.0.2` | 468/468 | 313 |
 | Python (3.11+, standard library) | `impl/py` | r04 | `spec-v1.0.2` | 468/468 | 455 |
 
-`main` carries `spec-v1.0.3`: two more open items, one wording fix and one new case, from the
-notes of r03 and r04. No build has been made from it; both released trees pass its suite.
+`main` carries `spec-v1.1.0`: updated for RCAN Appendix C `BE-1`/`BE-2`/`BE-3` assurance levels,
+optional `stop.safe_state`, and optional `recovery` (`on_reject`, `repeated_stops`, `estop_reset`)
+matching current `rcan-spec` fixtures (`rover.valid.json`, `legged-recovery.valid.json`). Both
+`impl/ts` and `impl/py` have been updated for `spec-v1.1.0` compatibility; re-run blind regeneration
+(`launch-blind.sh`) and promote the ledger when tagging `spec-v1.1.0`.
 
 ## Regenerating it
 

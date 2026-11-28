@@ -1,8 +1,8 @@
 # assurance-verify: specification
 
 - Program: `assurance-verify`
-- Document version: 1.0.3
-- Date: 2026-10-07
+- Document version: 1.1.0
+- Date: 2026-11-28
 
 `assurance-verify` checks the evidence a robot's safety gate leaves behind, as defined by the
 RCAN specification's Appendix C (Physical Assurance Profile). Two kinds of document are
@@ -276,7 +276,7 @@ fractional part (`300` and `300.0` are both integers; `300.5` is a `type` error)
 | `machine.id` | string | yes | at least one character |
 | `machine.class` | string | yes | at least one character |
 | `machine.mass_kg` | number | no | > 0 |
-| `level` | string | yes | one of `A1`, `A2`, `A3` |
+| `level` | string | yes | one of `BE-1`, `BE-2`, `BE-3` |
 | `workspace` | object | yes | members below |
 | `workspace.frame` | string | yes | at least one character |
 | `workspace.keep_in` | polygon | yes | § 4.2 |
@@ -297,6 +297,14 @@ fractional part (`300` and `300.0` are both integers; `300.5` is a `type` error)
 | `stop.category` | integer | yes | one of 0, 1, 2 |
 | `stop.max_time_ms` | integer | yes | > 0 |
 | `stop.max_distance_m` | number | yes | ≥ 0 |
+| `stop.safe_state` | string | no | at least one character |
+| `recovery` | object | no | members below |
+| `recovery.on_reject` | string | no | one of `hold`, `slow_down` |
+| `recovery.repeated_stops` | object | no | members below; MUST have at least one of `escalate_after_count` or `escalate_after_s` present (otherwise `invalid_value` at `/recovery/repeated_stops`) |
+| `recovery.repeated_stops.escalate_after_count` | integer | no | ≥ 1 |
+| `recovery.repeated_stops.count_window_s` | number | no | > 0 |
+| `recovery.repeated_stops.escalate_after_s` | number | no | > 0 |
+| `recovery.estop_reset` | string | no | exactly `manual` |
 | `heartbeat` | object | yes | members below |
 | `heartbeat.model_timeout_ms` | integer | yes | > 0 |
 | `heartbeat.gate_timeout_ms` | integer | yes | > 0 |

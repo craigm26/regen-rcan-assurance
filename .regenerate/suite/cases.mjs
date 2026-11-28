@@ -9,9 +9,12 @@ const read = (p) => JSON.parse(readFileSync(join(FX, p), 'utf8'));
 const clone = (v) => JSON.parse(JSON.stringify(v));
 export const ROVER = read('envelope/rover.valid.json');
 export const ARM = read('envelope/tabletop-arm.valid.json');
+export const LEGGED = read('envelope/legged-recovery.valid.json');
 export const FAIL_OPEN = read('envelope/fail-open-heartbeat.invalid.json');
 export const L3 = read('envelope/protocol-level-as-assurance.invalid.json');
+export const ESTOP_AUTO = read('envelope/estop-auto-restart.invalid.json');
 export const CHAIN = read('gate-decision/rover-chain.valid.json');
+export const LEGGED_CHAIN = read('gate-decision/legged-recovery-chain.valid.json');
 const CANON = read('canonical-json-v1.json');
 const H_ROVER = O.envelopeHash(ROVER);
 
@@ -170,8 +173,10 @@ export function buildCases() {
   const mutArm = (f) => { const e = clone(ARM); f(e); return e; };
   ev('ev-fx-rover', ['REQ-EV-001', 'REQ-EV-004'], ROVER);
   ev('ev-fx-arm', ['REQ-EV-001', 'REQ-EV-004'], ARM);
+  ev('ev-fx-legged', ['REQ-EV-001', 'REQ-EV-004'], LEGGED);
   ev('ev-fx-fail-open', ['REQ-EV-001', 'REQ-EV-004'], FAIL_OPEN);
   ev('ev-fx-l3', ['REQ-EV-001', 'REQ-EV-004'], L3);
+  ev('ev-fx-estop-auto', ['REQ-EV-001', 'REQ-EV-004'], ESTOP_AUTO);
   for (const [n, v] of [['array', [1]], ['string', 'x'], ['null', null], ['number', 5], ['bool', true]]) ev(`ev-root-${n}`, ['REQ-EV-001', 'REQ-EV-002'], v);
   for (const k of ['envelope_version', 'machine', 'level', 'workspace', 'motion', 'stop', 'heartbeat']) ev(`ev-req-${k}`, ['REQ-EV-002', 'REQ-EV-004'], mut((e) => delete e[k]));
   ev('ev-req-machine-id', ['REQ-EV-002'], mut((e) => delete e.machine.id));
@@ -217,7 +222,7 @@ export function buildCases() {
     ['version-1.0', (e) => { e.envelope_version = '1.0'; }], ['version-trailing-nl', (e) => { e.envelope_version = '0.1\n'; }], ['version-no-digits', (e) => { e.envelope_version = '0.'; }],
     ['version-letters', (e) => { e.envelope_version = '0.1a'; }], ['version-leading-space', (e) => { e.envelope_version = ' 0.1'; }], ['version-fullwidth-digit', (e) => { e.envelope_version = '0.１'; }],
     ['id-empty', (e) => { e.machine.id = ''; }], ['class-empty', (e) => { e.machine.class = ''; }], ['mass-zero', (e) => { e.machine.mass_kg = 0; }], ['mass-negative', (e) => { e.machine.mass_kg = -1; }],
-    ['level-a4', (e) => { e.level = 'A4'; }], ['level-lower', (e) => { e.level = 'a1'; }], ['level-l3', (e) => { e.level = 'L3'; }], ['frame-empty', (e) => { e.workspace.frame = ''; }],
+    ['level-be4', (e) => { e.level = 'BE-4'; }], ['level-lower', (e) => { e.level = 'be-1'; }], ['level-legacy-a2', (e) => { e.level = 'A2'; }], ['level-l3', (e) => { e.level = 'L3'; }], ['frame-empty', (e) => { e.workspace.frame = ''; }],
     ['speed-zero', (e) => { e.motion.max_speed_mps = 0; }], ['speed-negative', (e) => { e.motion.max_speed_mps = -0.5; }], ['turn-zero', (e) => { e.motion.max_turn_radps = 0; }],
     ['accel-negative', (e) => { e.motion.max_accel_mps2 = -1; }], ['joint-zero', (e) => { e.motion.max_joint_speed_radps = 0; }],
     ['state-age-zero', (e) => { e.sensing.max_state_age_ms = 0; }], ['category-3', (e) => { e.stop.category = 3; }], ['category-negative', (e) => { e.stop.category = -1; }],
@@ -233,9 +238,26 @@ export function buildCases() {
     ['version-0.10', (e) => { e.envelope_version = '0.10'; }], ['payload-zero', (e) => { e.force = { max_payload_kg: 0 }; }], ['distance-zero', (e) => { e.stop.max_distance_m = 0; }],
     ['category-0', (e) => { e.stop.category = 0; }], ['category-2', (e) => { e.stop.category = 2; }], ['resolver-local', (e) => { e.authority.resolver = 'local'; }],
     ['sig-space-tab', (e) => { e.signature = 'hybrid-ed25519-mldsa65:a b\tc'; }], ['sig-colons', (e) => { e.signature = 'x:y:z'; }], ['speed-tiny', (e) => { e.motion.max_speed_mps = 5e-324; }],
-    ['prox-speed-zero', (e) => { e.proximity[0].max_speed_mps = 0; }], ['level-a3', (e) => { e.level = 'A3'; }],
+    ['prox-speed-zero', (e) => { e.proximity[0].max_speed_mps = 0; }], ['level-be3', (e) => { e.level = 'BE-3'; }],
+    ['stop-safe-state', (e) => { e.stop.safe_state = 'crouch_and_power_off'; }],
+    ['recovery-hold-count', (e) => { e.recovery = { on_reject: 'hold', estop_reset: 'manual', repeated_stops: { escalate_after_count: 3, count_window_s: 60 } }; }],
+    ['recovery-slow-time', (e) => { e.recovery = { on_reject: 'slow_down', repeated_stops: { escalate_after_s: 30 } }; }],
+    ['recovery-both-thresholds', (e) => { e.recovery = { repeated_stops: { escalate_after_count: 2, escalate_after_s: 15.5 } }; }],
   ];
   for (const [n, f] of okMuts) ev(`ev-ok-${n}`, ['REQ-EV-004'], mut(f));
+  // stop.safe_state and recovery (spec-v1.1.0)
+  ev('ev-stop-safe-state-empty', ['REQ-EV-004'], mut((e) => { e.stop.safe_state = ''; }));
+  ev('ev-stop-safe-state-number', ['REQ-EV-003'], mut((e) => { e.stop.safe_state = 1; }));
+  ev('ev-recovery-on-reject-bad', ['REQ-EV-004'], mut((e) => { e.recovery = { on_reject: 'resume' }; }));
+  ev('ev-recovery-estop-reset-auto', ['REQ-EV-004'], mut((e) => { e.recovery = { estop_reset: 'auto' }; }));
+  ev('ev-recovery-unknown-member', ['REQ-EV-002'], mut((e) => { e.recovery = { extra: true }; }));
+  ev('ev-recovery-repeated-empty', ['REQ-EV-004'], mut((e) => { e.recovery = { repeated_stops: {} }; }));
+  ev('ev-recovery-repeated-window-only', ['REQ-EV-004'], mut((e) => { e.recovery = { repeated_stops: { count_window_s: 60 } }; }));
+  ev('ev-recovery-repeated-count-zero', ['REQ-EV-004'], mut((e) => { e.recovery = { repeated_stops: { escalate_after_count: 0 } }; }));
+  ev('ev-recovery-repeated-count-float', ['REQ-EV-003'], mut((e) => { e.recovery = { repeated_stops: { escalate_after_count: 1.5 } }; }));
+  ev('ev-recovery-repeated-window-zero', ['REQ-EV-004'], mut((e) => { e.recovery = { repeated_stops: { escalate_after_count: 2, count_window_s: 0 } }; }));
+  ev('ev-recovery-repeated-s-zero', ['REQ-EV-004'], mut((e) => { e.recovery = { repeated_stops: { escalate_after_s: 0 } }; }));
+  ev('ev-recovery-repeated-unknown', ['REQ-EV-002'], mut((e) => { e.recovery = { repeated_stops: { escalate_after_count: 2, extra: 1 } }; }));
   // points, pairs, polygons
   ev('ev-poly-two-points', ['REQ-EV-005'], mut((e) => { e.workspace.keep_in = [[0, 0], [1, 1]]; }));
   ev('ev-poly-empty', ['REQ-EV-005'], mut((e) => { e.workspace.keep_in = []; }));
@@ -415,8 +437,11 @@ export function buildCases() {
   };
   const J = (v) => JSON.stringify(v, null, 2);
   const F = { 'chain.json': J(CHAIN), 'rover.json': J(ROVER) };
+  const FL = { 'legged-chain.json': J(LEGGED_CHAIN), 'legged.json': J(LEGGED) };
   cli('cl-ok-json', ['REQ-CL-001', 'REQ-CL-002', 'REQ-CL-003', 'REQ-CL-004'], ['verify', 'chain.json', 'rover.json', '--json'], F, { na: ['reference'] });
   cli('cl-ok-exit', ['REQ-CL-003'], ['verify', 'chain.json', 'rover.json'], F);
+  cli('cl-legged-ok-json', ['REQ-CL-001', 'REQ-CL-002', 'REQ-CL-003', 'REQ-CL-004'], ['verify', 'legged-chain.json', 'legged.json', '--json'], FL, { na: ['reference'] });
+  cli('cl-legged-ok-exit', ['REQ-CL-003'], ['verify', 'legged-chain.json', 'legged.json'], FL);
   cli('cl-chain-only-json', ['REQ-CL-002', 'REQ-CL-004'], ['verify', 'chain.json', '--json'], F, { na: ['reference'] });
   cli('cl-chain-only-exit', ['REQ-CL-003'], ['verify', 'chain.json'], F);
   cli('cl-json-first', ['REQ-CL-001'], ['verify', '--json', 'chain.json', 'rover.json'], F, { na: ['reference'] });
