@@ -292,3 +292,19 @@ produced canonical JSON for the same protocol.
   would contradict REQ-IF-006 for every other number.
 - Alternatives: require exact integer arithmetic for `seq` only.
 
+## D-025: Align envelope schema to RCAN Appendix C `BE-1`–`BE-3`, `stop.safe_state`, and `recovery`
+- Source: upstream sync (`RobotRegistryFoundation/rcan-spec` Appendix C v0.1)
+- Context: RCAN Appendix C renamed assurance levels from `A1`–`A3` to `BE-1`–`BE-3` (Bounded
+  Embodiment) and added optional `stop.safe_state` and `recovery` (`on_reject`,
+  `repeated_stops`, `estop_reset`) to `schemas/envelope.json`. Under `spec-v1.0.3`, both
+  `impl/ts` and `impl/py` rejected all current `rcan-spec` valid fixtures (`rover.valid.json`,
+  `tabletop-arm.valid.json`, `legged-recovery.valid.json`).
+- Decision: `spec-v1.1.0` updates REQ-EV-004 (`level` ∈ `{BE-1, BE-2, BE-3}`, optional
+  `stop.safe_state`, optional `recovery` block with closed objects and `repeated_stops` requiring
+  at least one of `escalate_after_count` or `escalate_after_s`) and syncs `.regenerate/suite/fixtures/`
+  from `rcan-spec`.
+- Why: an independent verifier for RCAN Appendix C must accept current valid Appendix C envelopes
+  and reject invalid ones such as `estop-auto-restart.invalid.json`.
+- Alternatives: keep `A1`–`A3` alongside `BE-1`–`BE-3` (rejected; `rcan-spec` `schemas/envelope.json`
+  only permits `BE-1`–`BE-3`).
+

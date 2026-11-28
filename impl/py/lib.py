@@ -206,6 +206,11 @@ def _dups(v, p, E):
         E.append((p, "invalid_value"))
 
 
+def _rep_stops_ok(v, p, E):
+    if "escalate_after_count" not in v and "escalate_after_s" not in v:
+        E.append((p, "invalid_value"))
+
+
 _rule = _o({
     "when": (_o({"human_within_m": (_n(_pos), True)}), True),
     "max_speed_mps": (_n(_nonneg), False),
@@ -218,7 +223,7 @@ _ENVELOPE = _o({
         "id": (_s(lambda x: x != ""), True),
         "class": (_s(lambda x: x != ""), True),
         "mass_kg": (_n(_pos), False)}), True),
-    "level": (_s(lambda x: x in ("A1", "A2", "A3")), True),
+    "level": (_s(lambda x: x in ("BE-1", "BE-2", "BE-3")), True),
     "workspace": (_o({
         "frame": (_s(lambda x: x != ""), True),
         "keep_in": (_poly_v, True),
@@ -237,7 +242,15 @@ _ENVELOPE = _o({
     "stop": (_o({
         "category": (_n(lambda x: x in (0, 1, 2), True), True),
         "max_time_ms": (_n(_pos, True), True),
-        "max_distance_m": (_n(_nonneg), True)}), True),
+        "max_distance_m": (_n(_nonneg), True),
+        "safe_state": (_s(lambda x: x != ""), False)}), True),
+    "recovery": (_o({
+        "on_reject": (_s(lambda x: x in ("hold", "slow_down")), False),
+        "repeated_stops": (_o({
+            "escalate_after_count": (_n(_pos, True), False),
+            "count_window_s": (_n(_pos), False),
+            "escalate_after_s": (_n(_pos), False)}, _rep_stops_ok), False),
+        "estop_reset": (_s(lambda x: x == "manual"), False)}), False),
     "heartbeat": (_o({
         "model_timeout_ms": (_n(_pos, True), True),
         "gate_timeout_ms": (_n(_pos, True), True),

@@ -65,7 +65,7 @@ const RULES = OBJ({
     class: STR({ min1: true }),
     mass_kg: NUM({ gt: 0 }),
   }, ['id', 'class']),
-  level: STR({ oneOf: ['A1', 'A2', 'A3'] }),
+  level: STR({ oneOf: ['BE-1', 'BE-2', 'BE-3'] }),
   workspace: OBJ({
     frame: STR({ min1: true }),
     keep_in: POLYGON,
@@ -88,7 +88,13 @@ const RULES = OBJ({
     category: INT({ oneOf: [0, 1, 2] }),
     max_time_ms: INT({ gt: 0 }),
     max_distance_m: NUM({ ge: 0 }),
+    safe_state: STR({ min1: true }),
   }, ['category', 'max_time_ms', 'max_distance_m']),
+  recovery: OBJ({
+    on_reject: STR({ oneOf: ['hold', 'slow_down'] }),
+    repeated_stops: { kind: 'repeatedStops' },
+    estop_reset: STR({ oneOf: ['manual'] }),
+  }),
   heartbeat: OBJ({
     model_timeout_ms: INT({ gt: 0 }),
     gate_timeout_ms: INT({ gt: 0 }),
@@ -106,6 +112,12 @@ const PROX = OBJ({
   max_speed_mps: NUM({ ge: 0 }),
   action: STR({ oneOf: ['stop'] }),
 }, ['when']);
+
+const REPEATED_STOPS = OBJ({
+  escalate_after_count: INT({ ge: 1 }),
+  count_window_s: NUM({ gt: 0 }),
+  escalate_after_s: NUM({ gt: 0 }),
+});
 
 function check(rule, v, path, errs) {
   const err = (code, p = path) => errs.push({ path: p, code });
@@ -158,6 +170,11 @@ function check(rule, v, path, errs) {
     case 'proximityRule': {
       check(PROX, v, path, errs);
       if (isObj(v) && Object.hasOwn(v, 'max_speed_mps') === Object.hasOwn(v, 'action')) err('invalid_value');
+      return;
+    }
+    case 'repeatedStops': {
+      check(REPEATED_STOPS, v, path, errs);
+      if (isObj(v) && !Object.hasOwn(v, 'escalate_after_count') && !Object.hasOwn(v, 'escalate_after_s')) err('invalid_value');
       return;
     }
     default: throw new Error(`unknown rule ${rule.kind}`);
